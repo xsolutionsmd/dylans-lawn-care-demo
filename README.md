@@ -1,6 +1,6 @@
 # Dylan's Lawn Care — website demo
 
-A standalone static website with a local Docker preview and an authorized demonstration address at **https://demo.xsolutionsmd.com**. Public website files live in `dist/`. Develop this version on `updates`; an authorized merge into `main` checks, publishes and deploys the demo to Oracle. The separate `dev` branch contains the booking/admin application. The company website keeps its own container at xsolutionsmd.com. This version contains no server credentials, domain automation or quote submission backend.
+A standalone static website with a local Docker preview and an authorized demonstration address at **https://demo.xsolutionsmd.com**. Public website files live in `dist/`. Develop this version on `updates`; an authorized merge into `main` prepares the demo for a Roost release. The separate `dev` branch contains the booking/admin application. The company website keeps its own container at xsolutionsmd.com. This version contains no server credentials, domain automation or quote submission backend.
 
 ## Start the demo
 
@@ -45,11 +45,11 @@ cd dylans-lawn-care-demo
 .\start.bat
 ```
 
-The GitHub **Website checks and deployment** workflow also has a **Run workflow** button. A run on `dev` checks only; a run on `main` also publishes and verifies the current main release. Read [deployment and validation](docs/DEPLOYMENT.md) for requirements and actual verification status.
+The GitHub workflow runs checks only. Roost supplies `APP_ENV`, `APP_URL` and `GIT_SHA`. Set `PUBLIC_ORIGIN` in production to keep the canonical demo address when serving aliases. Non-production environments disallow indexing.
 
 The updater follows the current `dev`, `updates` or `main` branch. It refuses uncommitted/untracked work, other branches, and history that cannot safely advance to the remote. It fetches and fast-forwards, builds and verifies a candidate, then replaces this local container. A failed build leaves the prior packaged container running; source may already have advanced. It never force-resets Git or removes unrelated Docker resources. In dev mode, edits are visible immediately because its source is mounted.
 
-The included GitHub check builds the container, verifies the exact files and source revision, tests health and demo indexing headers, and checks private files are inaccessible. That check has read-only repository permission. Only the separate main release job can publish an image and release manifest. Continue static-site development on `updates`; open a PR with base `main`, wait for **Check website container**, and merge when release is authorized. The initial public demo setup is authorized; it is not standing permission for every future main merge. Repository protection settings must be configured/verified separately; files alone do not enforce them.
+The GitHub check builds the container and verifies public files, source revision, health, indexing and private-file exclusions. A production release needs separate authorization.
 
 `/version.json` reports the packaged commit, with `-dirty` for a checkout containing uncommitted changes. In dev mode, this identifies the base build; live mounted edits can be newer. Read the parent client's QA record for the actual tested revision and visual checks.
 
@@ -69,7 +69,7 @@ The September 14 SEO release uses `updates`, branched from main, and preserves t
 
 The static image uses HTTP on internal port 8080. `compose.local.yaml` binds that port only to the local computer. `compose.production.yaml` publishes no host ports: the shared Caddy proxy sends `demo.xsolutionsmd.com` requests over the external `xsolutions-proxy` network to `dylan-demo:8080`. Releases support AMD64 and ARM64, and Oracle verifies the ARM64 image. Certificates and the company website belong to separate stacks. See [deployment operations](docs/DEPLOYMENT.md).
 
-After Dylan accepts the scope and approves content/assets, agree final domain and hosting ownership, purchase/connect the selected domain under fresh authorization, and configure HTTPS for that host. Replace the demo indexing controls only for the approved final release, set real canonical/metadata URLs where used, verify all contact destinations and the chosen quote process, then test domain HTTPS and mobile behavior. This demo has its own release job, timer and website container.
+After Dylan accepts the scope and approves content/assets, agree final domain and hosting ownership, purchase/connect the selected domain under fresh authorization, and configure HTTPS for that host. Replace the demo indexing controls only for the approved final release, set real canonical/metadata URLs where used, verify all contact destinations and the chosen quote process, then test domain HTTPS and mobile behavior. Roost handles releases after cutover.
 
 The same Git source and `dist/` are the publication inputs, so the final client transition does not require redesigning the page.
 

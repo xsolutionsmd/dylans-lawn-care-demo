@@ -54,7 +54,7 @@ function Test-Image {
   $download = Join-Path ([System.IO.Path]::GetTempPath()) "$checkName.download"
   $started = $false
   try {
-    Invoke-Native docker @('run','--detach','--rm','--name',$checkName,'--publish','127.0.0.1::8080',$script:Image)
+    Invoke-Native docker @('run','--detach','--rm','--env','APP_ENV=production','--env',"GIT_SHA=$env:DYLAN_REVISION",'--name',$checkName,'--publish','127.0.0.1::8080',$script:Image)
     $started = $true
     $address = & docker port $checkName '8080/tcp'
     if ($LASTEXITCODE -ne 0 -or $address -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Could not find the isolated container check port.' }

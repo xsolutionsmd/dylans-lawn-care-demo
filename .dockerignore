@@ -3,3 +3,7 @@
 !Caddyfile
 !dist/
 !dist/**
+!start-site.sh
+docs/
+*.md
+**/*.md

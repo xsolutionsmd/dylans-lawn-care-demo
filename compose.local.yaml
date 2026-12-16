@@ -3,8 +3,8 @@ services:
   web:
     build:
       context: .
-      args:
-        REVISION: ${DYLAN_REVISION:-local}
+    environment:
+      GIT_SHA: ${DYLAN_REVISION:-local}
     image: ${DYLAN_PROJECT:-dylans-lawn-demo}:local
     ports:
       - "127.0.0.1:${DYLAN_PORT:-4177}:8080"
