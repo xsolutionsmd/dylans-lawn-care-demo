@@ -15,9 +15,8 @@
         respond "ok" 200
     }
     handle /version.json {
-        root * /opt
-        rewrite * /site-version.json
-        file_server
+        header Content-Type application/json
+        respond `{"revision":"{$GIT_SHA:local}"}`
     }
     handle /api/public/* {
         reverse_proxy booking:8081

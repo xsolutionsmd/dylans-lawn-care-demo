@@ -11,6 +11,7 @@ import (
 )
 
 type Config struct {
+	EffectsDisabled                                                           bool
 	PublicOrigin, AdminOrigin, AdminBasePath, DataDir, BootstrapToken, WebDir string
 	DeploymentRunID, DeploymentRunAttempt                                     string
 	ClientID, ClientSecret, OAuthMode                                         string
@@ -22,6 +23,13 @@ type Config struct {
 
 func loadConfig() (Config, error) {
 	c := Config{PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), AdminOrigin: os.Getenv("ADMIN_ORIGIN"), AdminBasePath: os.Getenv("ADMIN_BASE_PATH"), DataDir: os.Getenv("DATA_DIR"), BootstrapToken: os.Getenv("BOOTSTRAP_TOKEN"), WebDir: os.Getenv("WEB_DIR"), ClientID: os.Getenv("GOOGLE_CLIENT_ID"), ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"), OAuthMode: os.Getenv("GOOGLE_OAUTH_MODE"), HTTPTimeout: 15 * time.Second}
+	if env := os.Getenv("APP_ENV"); env != "" {
+		c.EffectsDisabled = env != "production" || os.Getenv("BOOKING_EFFECTS_ENABLED") != "true"
+	}
+	if origin := os.Getenv("APP_URL"); origin != "" {
+		c.PublicOrigin, c.AdminOrigin = origin, origin
+		c.AdminBasePath, c.OAuthMode = "/admin", "web"
+	}
 	c.DeploymentRunID = os.Getenv("DEPLOYMENT_RUN_ID")
 	c.DeploymentRunAttempt = os.Getenv("DEPLOYMENT_RUN_ATTEMPT")
 	c.OperatorGoogleSub = os.Getenv("OPERATOR_GOOGLE_SUB")

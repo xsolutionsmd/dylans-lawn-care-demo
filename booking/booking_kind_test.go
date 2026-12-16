@@ -106,6 +106,9 @@ func TestLegacyBookingKindMigrationPreservesIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := migrateStore(a.cfg); err != nil {
+		t.Fatal(err)
+	}
 	reopened, err := openStore(a.cfg.DataDir, a.cfg.BootstrapToken)
 	if err != nil {
 		t.Fatal(err)

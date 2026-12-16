@@ -216,6 +216,10 @@ func (a *App) handleSignIn(w http.ResponseWriter, r *http.Request) {
 	a.beginOAuth(w, r, record)
 }
 func (a *App) beginOAuth(w http.ResponseWriter, r *http.Request, record OAuthState) {
+	if a.cfg.EffectsDisabled {
+		writeError(w, &apiError{503, "offline", "Google access is disabled in this environment."})
+		return
+	}
 	if a.cfg.ClientID == "" {
 		writeError(w, &apiError{503, "google_unconfigured", "Google connection is not configured for this installation."})
 		return

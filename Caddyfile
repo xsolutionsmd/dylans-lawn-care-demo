@@ -1,26 +1,44 @@
 {
-    admin off
-    auto_https off
+	admin off
+	auto_https off
+	persist_config off
 }
 
 :8080 {
-    encode zstd gzip
-    header {
-        X-Content-Type-Options nosniff
-        Referrer-Policy strict-origin-when-cross-origin
-        X-Robots-Tag "noindex, nofollow"
-        Cache-Control no-store
-    }
-    handle /healthz {
-        respond "ok" 200
-    }
-    handle /version.json {
-        root * /opt
-        rewrite * /site-version.json
-        file_server
-    }
-    handle {
-        root * /srv
-        file_server
-    }
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+			}
+		}
+	}
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		Cache-Control no-store
+	}
+	@public path /healthz /api/public/*
+	handle @public {
+		reverse_proxy booking:8081
+	}
+	handle /admin/version.json {
+		rewrite * /version.json
+		reverse_proxy booking:8082
+	}
+	@owner path /admin /admin/* /admin.js /admin.css /api/admin/* /oauth/*
+	handle @owner {
+		reverse_proxy booking:8082
+	}
+	handle /version.json {
+		header Content-Type application/json
+		respond `{"revision":"{$GIT_SHA:local}"}`
+	}
+	handle {
+		root * /srv
+		file_server
+	}
 }

@@ -83,7 +83,7 @@ func TestLoadWebConfigDoesNotUseDesktopClientFallback(t *testing.T) {
 }
 
 func TestSharedOriginAdminPageAndAuthentication(t *testing.T) {
-	a, err := newApp(sharedOriginConfig(t))
+	a, err := newTestInstallation(t, sharedOriginConfig(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestSharedOriginAdminPageAndAuthentication(t *testing.T) {
 }
 
 func TestWebOAuthReturnsToAdminOnSuccessAndFailure(t *testing.T) {
-	a, err := newApp(sharedOriginConfig(t))
+	a, err := newTestInstallation(t, sharedOriginConfig(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestWebOAuthReturnsToAdminOnSuccessAndFailure(t *testing.T) {
 func TestBackendVersionIsPublicMetadataWithHostBoundary(t *testing.T) {
 	c := sharedOriginConfig(t)
 	c.DeploymentRunID, c.DeploymentRunAttempt = "34533015161", "2"
-	a, err := newApp(c)
+	a, err := newTestInstallation(t, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,5 +184,30 @@ func TestBackendVersionIsPublicMetadataWithHostBoundary(t *testing.T) {
 		if w.Code != 421 {
 			t.Fatal("version response bypassed configured Host boundary")
 		}
+	}
+}
+
+func TestRoostDevDoesNotLaunchGoogleSignIn(t *testing.T) {
+	fixture := sharedOriginConfig(t)
+	for key, value := range map[string]string{
+		"APP_ENV": "dev", "APP_URL": fixture.AdminOrigin,
+		"DATA_DIR": fixture.DataDir, "BOOTSTRAP_TOKEN": fixture.BootstrapToken,
+		"BOOKING_EFFECTS_ENABLED": "true", "GOOGLE_CLIENT_ID": fixture.ClientID,
+		"GOOGLE_CLIENT_SECRET": fixture.ClientSecret,
+	} {
+		t.Setenv(key, value)
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := newTestInstallation(t, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.store.close()
+	w := request(a, true, "POST", "/api/admin/signin", map[string]string{}, nil, "", fixture.AdminOrigin)
+	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), `"code":"offline"`) {
+		t.Fatal("dev must refuse sign-in before sending a user to Google")
 	}
 }

@@ -2,7 +2,7 @@
 set -eu
 base=http://127.0.0.1:8080
 i=0
-until wget -q -O /dev/null "$base/healthz"; do
+until wget -q -O /dev/null "$base/version.json"; do
   i=$((i + 1)); [ "$i" -lt 30 ] || exit 1; sleep 1
 done
 wget -S -O /tmp/index "$base/" 2>/tmp/headers

@@ -131,7 +131,7 @@ function Build-Site {
 function Test-Static {
   $name = "dylan-static-check-$([guid]::NewGuid().ToString('N').Substring(0,12))"
   try {
-    Invoke-Native docker @('run','--detach','--name',$name,$env:DYLAN_WEB_IMAGE)
+    Invoke-Native docker @('run','--detach','--name',$name,'--env',"GIT_SHA=$env:DYLAN_REVISION",$env:DYLAN_WEB_IMAGE)
     Invoke-Native docker @('run','--rm','--network',"container:$name",'--env','DYLAN_REVISION',
       '--mount',"type=bind,source=$script:SiteRoot/dist,target=/expected,readonly",
       '--mount',"type=bind,source=$script:SiteRoot/scripts,target=/checks,readonly",
@@ -307,7 +307,7 @@ function Ensure-GoogleConfig {
   }
 }
 function Test-Application {
-  Invoke-Native docker @('build','--target','test',(Join-Path $script:SiteRoot 'booking'))
+  Invoke-Native docker @('build','--target','test',$script:SiteRoot)
   $keys = @('DYLAN_PROJECT','DYLAN_PORT','DYLAN_ADMIN_PORT','PUBLIC_ORIGIN','ADMIN_ORIGIN','BOOTSTRAP_TOKEN','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_OAUTH_MODE')
   $snapshot = @{}
   foreach ($key in $keys) { $snapshot[$key] = [Environment]::GetEnvironmentVariable($key) }
