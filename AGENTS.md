@@ -20,3 +20,7 @@ actual Inspo references, implement with the accepted stack/design route, and
 check the working desktop/mobile preview. Routine backend fixes skip this flow.
 Preserve the project's branch and release contract; design setup is development
 tooling and does not itself authorize deployment.
+
+<!-- roost:guide:start -->
+Read [docs/roost/sandbox-and-production.md](docs/roost/sandbox-and-production.md) before working on this app.
+<!-- roost:guide:end -->

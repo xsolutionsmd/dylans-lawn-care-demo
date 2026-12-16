@@ -34,7 +34,24 @@ func randomToken(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+func migrateStore(c Config) error {
+	s, err := connectStore(c.DataDir, c.BootstrapToken, true)
+	if err != nil {
+		return err
+	}
+	return s.close()
+}
+
 func openStore(dir, bootstrap string) (*Store, error) {
+	return connectStore(dir, bootstrap, false)
+}
+
+func connectStore(dir, bootstrap string, migrate bool) (*Store, error) {
+	if !migrate {
+		if _, err := os.Stat(filepath.Join(dir, "booking.sqlite")); err != nil {
+			return nil, err
+		}
+	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
@@ -84,6 +101,17 @@ func openStore(dir, bootstrap string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	s := &Store{db: db, key: key, aead: aead}
+	if !migrate {
+		var digest string
+		if err = s.getJSON("install_id", &s.installID); err == nil {
+			err = s.getJSON("bootstrap_digest", &digest)
+		}
+		if err != nil || s.installID == "" || !constantEqual(digest, s.hash(bootstrap)) {
+			db.Close()
+			return nil, errors.New("migration required or bootstrap credential mismatch")
+		}
+		return s, nil
+	}
 	if err = s.migrate(); err != nil {
 		db.Close()
 		return nil, err

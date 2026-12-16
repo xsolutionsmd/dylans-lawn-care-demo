@@ -20,7 +20,7 @@ import (
 //go:embed web/index.html web/admin.css web/admin.js web/admin/fonts config/google-client.json
 var embedded embed.FS
 
-// Set from the same source revision as the container's OCI label at build time.
+// Roost supplies the revision when starting the service.
 var revision = "local"
 
 func (a *App) handleVersion(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +40,12 @@ type App struct {
 	bookingMu, workerMu   sync.Mutex
 	wake                  chan struct{}
 	rate                  *rateLimiter
+}
+
+type offlineTransport struct{}
+
+func (offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("Google access is disabled in this environment")
 }
 
 func newApp(c Config) (*App, error) {
@@ -66,6 +72,9 @@ func newApp(c Config) (*App, error) {
 		c.HTTPTimeout = 15 * time.Second
 	}
 	a.google = &Google{cfg: c, store: s, client: &http.Client{Timeout: c.HTTPTimeout, CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse }}, now: func() time.Time { return a.now() }}
+	if c.EffectsDisabled {
+		a.google.client.Transport = offlineTransport{}
+	}
 	a.calendar = a.google
 	a.mailer = &GoogleMail{google: a.google}
 	return a, nil
@@ -458,17 +467,24 @@ func (a *App) run(ctx context.Context) error {
 	errorsCh := make(chan error, 2)
 	go func() { errorsCh <- public.ListenAndServe() }()
 	go func() { errorsCh <- admin.ListenAndServe() }()
-	go a.worker(ctx)
+	workerCtx, cancelWorker := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { defer close(done); a.worker(workerCtx) }()
+	defer func() { cancelWorker(); <-done }()
 	select {
 	case err := <-errorsCh:
 		public.Close()
 		admin.Close()
 		return err
 	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		shutdown, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
-		_ = public.Shutdown(shutdown)
-		_ = admin.Shutdown(shutdown)
+		if public.Shutdown(shutdown) != nil {
+			public.Close()
+		}
+		if admin.Shutdown(shutdown) != nil {
+			admin.Close()
+		}
 		return nil
 	}
 }

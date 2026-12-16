@@ -108,7 +108,7 @@ build() {
 check_static() (
   local name="dylan-static-check-$(secret | cut -c1-12)"
   trap 'docker rm --force "$name" >/dev/null 2>&1 || true' EXIT
-  docker run --detach --name "$name" "$DYLAN_WEB_IMAGE"
+  docker run --detach --name "$name" --env "GIT_SHA=$DYLAN_REVISION" "$DYLAN_WEB_IMAGE"
   docker run --rm --network "container:$name" --env DYLAN_REVISION \
     --mount "type=bind,source=$ROOT/dist,target=/expected,readonly" \
     --mount "type=bind,source=$ROOT/scripts,target=/checks,readonly" \
@@ -263,7 +263,7 @@ ensure_google_config() (
   fi
 )
 check_application() (
-  docker build --target test "$ROOT/booking"
+  docker build --target test "$ROOT"
   DYLAN_PROJECT="dylan-check-$(secret | cut -c1-12)"
   DYLAN_PORT=24177; DYLAN_ADMIN_PORT=24178
   BOOTSTRAP_TOKEN=$(secret); GOOGLE_CLIENT_ID=''; GOOGLE_CLIENT_SECRET=''; GOOGLE_OAUTH_MODE=desktop

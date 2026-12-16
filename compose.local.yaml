@@ -3,8 +3,8 @@ services:
   web:
     build:
       context: .
-      args:
-        REVISION: ${DYLAN_REVISION:-local}
+    environment:
+      GIT_SHA: ${DYLAN_REVISION:-local}
     image: ${DYLAN_WEB_IMAGE:-dylans-lawn-demo:local}
     ports:
       - "127.0.0.1:${DYLAN_PORT:-4177}:8080"
@@ -22,11 +22,13 @@ services:
         max-file: "2"
   booking:
     build:
-      context: ./booking
+      context: .
+    command: ["sh", "-ec", "booking migrate && exec booking serve"]
     image: ${DYLAN_BOOKING_IMAGE:-dylans-lawn-demo-booking:local}
     ports:
       - "127.0.0.1:${DYLAN_ADMIN_PORT:-4178}:8082"
     environment:
+      GIT_SHA: ${DYLAN_REVISION:-local}
       DATA_DIR: /data
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:4177}
       ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://127.0.0.1:4178}

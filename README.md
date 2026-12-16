@@ -1,6 +1,6 @@
 # Dylan's Lawn Care — website and local booking workspace
 
-The public website lives in `dist/`. Local development also runs a Go booking service, a private admin workspace and a persistent SQLite database. **This booking work is development only.** The [existing demonstration](https://demo.xsolutionsmd.com) uses the separate main-only static release workflow. The complete dev application has its own [manual server deployment](docs/DEV_DEPLOYMENT.md) at **https://dev-demo.xsolutionsmd.com**, with the owner portal at **/admin/**. Ordinary dev pushes run checks and do not deploy either environment.
+The public website lives in `dist/`. Booking stays on `dev`. Roost runs Caddy and a private Go service from one image. The separate static `main` branch serves production.
 
 ## Start on this computer
 
@@ -72,7 +72,7 @@ PowerShell and Bash share an atomic launcher guard. If a launcher is terminated 
 
 The database, Google tokens, encryption key and local operator credential are private. They are never publication inputs. Keep complete backups outside this repository, in encrypted storage. Follow [backup and restore](docs/LOCAL_OPERATIONS.md) and [privacy details](docs/PRIVACY.md). Losing the encryption key makes stored Google credentials unusable; copying only the SQLite file is not a complete backup.
 
-The static image is deliberately built from only the existing `Dockerfile`, `Caddyfile` and `dist/`. The root `.dockerignore` keeps its existing allowlist. Local Compose adds `Caddyfile.local` as a read-only configuration mount and builds the separate `booking/Dockerfile`. The public Caddy service proxies only `/api/public/*`; admin routes and OAuth stay on the separate admin listener.
+Local Compose builds the root Dockerfile and uses `Caddyfile.local` to keep desktop OAuth on the separate admin listener. The Roost web listener routes the portal at `/admin/`.
 
 ## Checks and release boundary
 
@@ -82,11 +82,11 @@ Developer launcher regression tests are in [scripts/test-launchers.ps1](scripts/
 
 [scripts/test-google-setup.ps1](scripts/test-google-setup.ps1) exercises private setup with synthetic credentials in each available shell: PowerShell 7, Windows PowerShell 5.1 and Bash. It checks missing, malformed, oversized and mismatched configuration, unexpected Git URL rewrites, successful import, temporary-file cleanup and offline reuse. It does not read real Google credentials.
 
-The root Dockerfile, `compose.production.yaml`, existing `server/update-release.sh` and main release behavior remain the static website deployment. The existing GitHub workflow uses PowerShell `check` on Linux, then publishes only the root static image after a separately authorized main merge. **No booking backend, data or credentials are published by that main workflow.** See [existing deployment records](docs/DEPLOYMENT.md).
+Roost runs `booking migrate` before `booking serve`. Give dev a fresh secret `BOOTSTRAP_TOKEN` with at least 32 random characters. Roost supplies `APP_URL`, `APP_ENV` and `GIT_SHA`. The service uses only its private `/data` mount.
 
-[compose.dev-server.yaml](compose.dev-server.yaml) and [server/dev](server/dev) belong exclusively to the manual dev environment. Use GitHub Actions → **Deploy dev to server** → **Run workflow**, select **dev**, then confirm **Run workflow**. This builds the chosen dev revision on GitHub and updates only that environment, preserving its private settings and data. See [deployment and recovery instructions](docs/DEV_DEPLOYMENT.md).
+Archive the previous dev SQLite volume with its encryption key before cutover. Each Roost dev deployment starts fresh. Google sign-in, Calendar and Gmail are unavailable on offline dev, even if `BOOKING_EFFECTS_ENABLED` is set. Keep provider credentials out of dev and test integrations locally. The old manual workflow is retired.
 
-[compose.booking.production.yaml](compose.booking.production.yaml) remains a future template for a separately authorized booking launch. It is never selected by the local launchers or either release workflow. No final client launch or owner acceptance is established by the dev deployment.
+Booking is not approved for production. Never promote dev data or credentials to production.
 
 ## Branch-aware source context
 

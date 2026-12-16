@@ -374,7 +374,7 @@ func TestLegacySessionsBootstrapAndOwnerMigration(t *testing.T) {
 	_ = a.store.putSecret("owner", Owner{Sub: "owner-sub", Email: "owner@example.com", CalendarID: "existing-calendar"})
 	tokens := GoogleTokens{Refresh: "persistent-refresh", Access: "persistent-access", Expiry: a.now().Add(time.Hour), Scope: googleScopes}
 	_ = a.store.putSecret("google_tokens", tokens)
-	other, err := newApp(a.cfg)
+	other, err := newTestInstallation(t, a.cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

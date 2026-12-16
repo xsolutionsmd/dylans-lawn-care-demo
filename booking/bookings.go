@@ -398,9 +398,11 @@ func (a *App) worker(ctx context.Context) {
 		case <-timer.C:
 		case <-a.wake:
 		}
-		a.syncDue(ctx)
-		_ = a.refreshCalendar(ctx, false)
-		a.sendEmailDue(ctx)
+		if !a.cfg.EffectsDisabled {
+			a.syncDue(ctx)
+			_ = a.refreshCalendar(ctx, false)
+			a.sendEmailDue(ctx)
+		}
 		a.store.cleanup(a.now())
 	}
 }

@@ -1,0 +1,29 @@
+version: 1
+database: none
+web: {port: 8080, health: /healthz, mounts: [], env: [APP_ENV, APP_URL, GIT_SHA]}
+services:
+  - name: booking
+    command: [/usr/local/bin/booking, serve]
+    starts: with_web
+    mounts: [booking]
+    env: [APP_ENV, APP_URL, GIT_SHA, BOOKING_EFFECTS_ENABLED, BOOTSTRAP_TOKEN,
+          GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OPERATOR_GOOGLE_SUB, OPERATOR_GOOGLE_EMAIL]
+mounts:
+  - {name: booking, path: /data, backup: true, sandbox: copy}
+commands:
+  migrate: [/usr/local/bin/booking, migrate]
+variables:
+  names:
+    - PUBLIC_ORIGIN
+    - BOOKING_EFFECTS_ENABLED
+    - {name: BOOTSTRAP_TOKEN, required: true}
+    - GOOGLE_CLIENT_ID
+    - GOOGLE_CLIENT_SECRET
+    - OPERATOR_GOOGLE_SUB
+    - OPERATOR_GOOGLE_EMAIL
+release:
+  style: careful
+  owners: [derek]
+  copy_production: false
+sandbox: {internet: false}
+dev: {enabled: true, branch: dev, deploy: deploy}

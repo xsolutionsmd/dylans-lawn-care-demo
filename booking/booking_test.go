@@ -65,9 +65,16 @@ func (f *fakeCalendar) Sync(ctx context.Context, b Booking) error {
 func testConfig(dir string) Config {
 	return Config{PublicOrigin: "http://127.0.0.1:4177", AdminOrigin: "http://127.0.0.1:4178", DataDir: dir, BootstrapToken: "test-only-operator-credential-with-enough-length", OAuthMode: "desktop", ClientID: "test.apps.googleusercontent.com", HTTPTimeout: 2 * time.Second}
 }
+func newTestInstallation(t *testing.T, c Config) (*App, error) {
+	t.Helper()
+	if err := migrateStore(c); err != nil {
+		t.Fatal(err)
+	}
+	return newApp(c)
+}
 func testApp(t *testing.T) (*App, *fakeCalendar) {
 	t.Helper()
-	a, err := newApp(testConfig(t.TempDir()))
+	a, err := newTestInstallation(t, testConfig(t.TempDir()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +91,9 @@ func testInput(key string) BookingInput {
 // Reopening a fixture must keep its clock: its persisted session timestamps
 // belong to that clock, not the wall time on the machine running the tests.
 func reopenTestApp(a *App) (*App, error) {
+	if err := migrateStore(a.cfg); err != nil {
+		return nil, err
+	}
 	other, err := newApp(a.cfg)
 	if err == nil {
 		other.now = a.now
